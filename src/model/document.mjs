@@ -1,7 +1,54 @@
 export const SHAPES = ["ring", "triangle", "cross", "square"];
 export const SHAPE_LABELS = { ring: "圆环", triangle: "三角", cross: "十字", square: "方框" };
-export const LIMITS = { objects: 150, cells: 40, vertices: 24 };
+export const LIMITS = { objects: 150, cells: 40, vertices: 24, ringVertices: 20 };
 export const DOTS = { diameter: 1.5, pitch: 2.5, advance: 6 };
+export const HATCH = { minSpacing: 2, maxSpacing: 12, minInset: 0, maxInset: 10 };
+
+function segmentsCross(p, q, r, s) {
+  const turn = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const d1 = turn(r, s, p);
+  const d2 = turn(r, s, q);
+  const d3 = turn(p, q, r);
+  const d4 = turn(p, q, s);
+  return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0))
+    && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+}
+
+function simpleLoop(points) {
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    for (let j = i + 1; j < points.length; j++) {
+      const c = points[j];
+      const d = points[(j + 1) % points.length];
+      if (j === i || (j + 1) % points.length === i) continue;
+      if (segmentsCross(a, b, c, d)) return false;
+    }
+  }
+  return true;
+}
+
+function pointInLoop(point, loop) {
+  let inside = false;
+  for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+    const a = loop[i];
+    const b = loop[j];
+    if ((a.y > point.y) !== (b.y > point.y)
+      && point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function validLoop(value, position, maxVertices) {
+  return Array.isArray(value) && value.length >= 3 && value.length <= maxVertices
+    && value.every(point => position(point?.x) && position(point?.y))
+    && value.every((point, i) => {
+      const next = value[(i + 1) % value.length];
+      return Math.hypot(point.x - next.x, point.y - next.y) >= 0.5;
+    }) && simpleLoop(value);
+}
 
 export function validate(doc) {
   const fail = message => { throw new Error(message); };
@@ -35,6 +82,16 @@ export function validate(doc) {
     } else if (object.kind === "symbol") {
       if (!position(object.x) || !position(object.y) || !SHAPES.includes(object.shape)
           || !number(object.size, 4, 32)) fail("触符形状、尺寸或位置无效。");
+    } else if (object.kind === "area") {
+      if (!number(object.width, 0.6, 4) || !number(object.angle, 0, 180)
+          || !number(object.spacing, HATCH.minSpacing, HATCH.maxSpacing)
+          || !number(object.inset, HATCH.minInset, HATCH.maxInset)
+          || !validLoop(object.points, position, LIMITS.vertices)) fail("区域轮廓、纹理参数或折点无效。");
+      if (object.hole !== undefined && object.hole !== null
+          && (!validLoop(object.hole, position, LIMITS.ringVertices)
+            || !object.hole.every(point => pointInLoop(point, object.points)))) {
+        fail("挖空必须完全位于区域轮廓之内。");
+      }
     } else fail("未知图元类型。");
   }
   const seen = new Set();

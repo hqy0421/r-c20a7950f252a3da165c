@@ -58,7 +58,7 @@ test("实距和印前检查采用凸痕外缘，检查单输出全部问题", ()
   const report = summarizePage(doc);
   const selected = selectIssues(report, "gap", doc.objects[4].name);
   assert.ok(selected[0].entries.some(issue => issue.distance === 0 && issue.names.length === 2));
-  assert.match(makeChecksheet(report), /实测净距/);
+  assert.match(makeChecksheet(report), /实测数值/);
   assert.equal(measureGroups(doc, "lake-label", "legend:ring:braille").gap, -1.5);
 });
 

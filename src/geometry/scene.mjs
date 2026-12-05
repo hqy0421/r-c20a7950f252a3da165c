@@ -1,4 +1,5 @@
 import { DOTS } from "../model/document.mjs";
+import { areaBoundaryInk, areaInk } from "./hatch.mjs";
 
 const point = (x, y) => ({ x, y });
 const capsule = (a, b, radius) => ({ a, b, radius });
@@ -73,6 +74,9 @@ export function buildScene(doc) {
   const groups = doc.objects.map(object => {
     const { id, name, kind, x, y } = object;
     if (kind === "line") return group(id, name, kind, lineInk(object), object.points[0]);
+    if (kind === "area") {
+      return group(id, name, kind, [...areaBoundaryInk(object), ...areaInk(object)], object.points[0]);
+    }
     const ink = kind === "braille" ? braille(object.cells, x, y) : symbolInk(object.shape, x, y, object.size);
     return group(id, name, kind, ink, point(x, y));
   });

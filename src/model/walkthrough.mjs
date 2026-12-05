@@ -23,6 +23,13 @@ export function teachingFacts(doc, object) {
     const meaning = legend ? " · 图例 " + legend.label + " · 点号 " + formatCells(legend.cells) : " · 未设图例";
     return { text: SHAPE_LABELS[object.shape] + " · " + object.size + " mm" + meaning, kind: "触符" };
   }
+  if (object.kind === "area") {
+    return {
+      text: "纹理区域 · " + object.points.length + " 个轮廓折点" + (object.hole ? " · 一处挖空" : "")
+        + " · 纹理方向 " + object.angle + "° · 行距 " + object.spacing + " mm · 边缘留量 " + object.inset + " mm",
+      kind: "纹理区域",
+    };
+  }
   return {
     text: (object.pattern === "solid" ? "实凸线" : "断续凸线") + " · " + object.points.length + " 个折点 · 全长 " +
       sequenceLength(object.points).toFixed(1) + " mm · 宽 " + object.width + " mm",

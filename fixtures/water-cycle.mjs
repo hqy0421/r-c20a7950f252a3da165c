@@ -14,7 +14,18 @@ export function waterCycle() {
         { x: 98, y: 58 }, { x: 98, y: 108 }, { x: 52, y: 108 }
       ] },
       { id: "lake-label", kind: "braille", name: "蓄水标记", x: 25, y: 125, cells: [3, 25, 11] },
-      { id: "cloud-label", kind: "braille", name: "凝结标记", x: 89, y: 21, cells: [9, 19, 26] }
+      { id: "cloud-label", kind: "braille", name: "凝结标记", x: 89, y: 21, cells: [9, 19, 26] },
+      {
+        id: "ground", kind: "area", name: "坡面分区", width: 1.2, angle: 0, spacing: 5, inset: 1,
+        points: [
+          { x: 110, y: 120 }, { x: 138, y: 120 }, { x: 138, y: 160 },
+          { x: 110, y: 160 }, { x: 110, y: 146 }, { x: 120, y: 146 },
+          { x: 120, y: 134 }, { x: 110, y: 134 }
+        ],
+        hole: [
+          { x: 124, y: 150 }, { x: 128, y: 150 }, { x: 128, y: 156 }, { x: 124, y: 156 }
+        ]
+      }
     ],
     legend: [
       { shape: "ring", label: "蓄水区", cells: [3, 25, 11] },

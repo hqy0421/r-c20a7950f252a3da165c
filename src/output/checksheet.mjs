@@ -24,7 +24,7 @@ function issueTable(section) {
   }).join("");
   return "<section><h2>" + escapeText(section.label) + " · " + section.entries.length +
     "</h2><p>" + escapeText(section.action) + "</p><table>" +
-    "<thead><tr><th>触读图元</th><th>问题</th><th>实测净距</th></tr></thead><tbody>" +
+    "<thead><tr><th>触读图元</th><th>问题</th><th>实测数值/定位</th></tr></thead><tbody>" +
     rows + "</tbody></table></section>";
 }
 

@@ -65,7 +65,7 @@ export class CheckDesk {
         return [buttons, issue.message, issueMeasures(issue)];
       });
       this.result.append(node("h3", section.label), node("p", section.action),
-        dataTable(["定位对象", "问题", "实测净距"], rows));
+        dataTable(["定位对象", "问题", "实测数值/定位"], rows));
     }
   }
 

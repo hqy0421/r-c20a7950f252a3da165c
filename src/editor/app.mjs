@@ -51,7 +51,9 @@ function renderBoard(model = current()) {
   const scene = buildScene(model);
   const issues = inspectPage(model, scene);
   board.innerHTML = svgPage(model.title, scene, {
-    editor: true, selected: highlight || selection, warned: new Set(issues.flatMap(issue => issue.ids))
+    editor: true, selected: highlight || selection,
+    warned: new Set(issues.flatMap(issue => issue.ids)),
+    points: issues.filter(issue => issue.point).map(issue => issue.point)
   });
   $("paper-label").textContent = model.title + " · " + model.paper.width + " × " + model.paper.height + " 毫米";
   $("check-summary").textContent = issues.length ? issues.length + " 项待处理" : "通过";
@@ -161,7 +163,12 @@ document.querySelectorAll("[data-add]").forEach(button => {
     const base = { id, kind };
     const next = kind === "line" ? { ...base, name: "新凸线", pattern: "solid", width: 1.4, points: [{ x, y }, { x: x + 12, y }] }
       : kind === "braille" ? { ...base, name: "新盲文", x, y, cells: [1] }
-        : { ...base, name: "新触符", x, y, size: 10, shape: model.legend[0]?.shape ?? "ring" };
+        : kind === "area" ? { ...base, name: "新纹理区域", width: 1.2, angle: 0, spacing: 5, inset: 1,
+          points: [
+            { x: x - 14, y: y - 12 }, { x: x + 14, y: y - 12 }, { x: x + 14, y: y + 12 },
+            { x: x - 6, y: y + 12 }, { x: x - 6, y: y + 2 }, { x: x - 14, y: y + 2 }
+          ], hole: null }
+          : { ...base, name: "新触符", x, y, size: 10, shape: model.legend[0]?.shape ?? "ring" };
     selectObject(id);
     if (apply(() => ({ ...model, objects: [...model.objects, next] }))) {
       $("object-form").querySelector("input").focus();
@@ -183,6 +190,17 @@ function editedObject(form) {
   if (object.kind === "line") {
     return { ...base, width: numeric(data, "width"), pattern: textValue(data, "pattern"),
       points: object.points.map((_, i) => ({ x: numeric(data, "x" + i), y: numeric(data, "y" + i) })) };
+  }
+  if (object.kind === "area") {
+    const readLoop = (prefix, loop) => loop.map((_, i) => ({
+      x: numeric(data, prefix + "x" + i), y: numeric(data, prefix + "y" + i)
+    }));
+    return {
+      ...base, width: numeric(data, "width"), angle: numeric(data, "angle"),
+      spacing: numeric(data, "spacing"), inset: numeric(data, "inset"),
+      points: readLoop("p", object.points),
+      hole: object.hole ? readLoop("h", object.hole) : null
+    };
   }
   const positioned = { ...base, x: numeric(data, "x"), y: numeric(data, "y") };
   return object.kind === "braille" ? { ...positioned, cells: parseCells(textValue(data, "cells")) }
@@ -236,6 +254,47 @@ objectForm.addEventListener("click", e => {
         points.push({ x: last.x + 8, y: last.y });
       } else points.splice(Number(removeVertex), 1);
       return replaceObject(current(), selection, { ...object, points });
+    });
+  }
+  const { addLoopVertex, removeLoopVertex, addHole, removeHole } = button.dataset;
+  if (addLoopVertex !== undefined || removeLoopVertex !== undefined) {
+    apply(() => {
+      const object = editedObject(objectForm);
+      if (addLoopVertex === "h") {
+        const hole = object.hole.slice();
+        const last = hole.at(-1);
+        hole.push({ x: last.x + 4, y: last.y });
+        return replaceObject(current(), selection, { ...object, hole });
+      }
+      if (removeLoopVertex?.startsWith("h")) {
+        if (object.hole.length <= 3) throw new Error("挖空至少保留 3 个折点。");
+        const hole = object.hole.slice();
+        hole.splice(Number(removeLoopVertex.slice(1)), 1);
+        return replaceObject(current(), selection, { ...object, hole });
+      }
+      const points = object.points.slice();
+      if (addLoopVertex === "p") {
+        const last = points.at(-1);
+        points.push({ x: last.x + 8, y: last.y });
+      } else {
+        if (points.length <= 3) throw new Error("区域轮廓至少保留 3 个折点。");
+        points.splice(Number(removeLoopVertex), 1);
+      }
+      return replaceObject(current(), selection, { ...object, points });
+    });
+  } else if (addHole !== undefined || removeHole !== undefined) {
+    apply(() => {
+      const object = editedObject(objectForm);
+      const hole = addHole !== undefined
+        ? [0, 1, 2, 3].map(i => {
+          const angle = i * Math.PI / 2;
+          const cx = object.points.reduce((sum, p) => sum + p.x, 0) / object.points.length;
+          const cy = object.points.reduce((sum, p) => sum + p.y, 0) / object.points.length;
+          return { x: Math.round((cx + 3 * Math.cos(angle)) * 100) / 100,
+            y: Math.round((cy + 3 * Math.sin(angle)) * 100) / 100 };
+        })
+        : null;
+      return replaceObject(current(), selection, { ...object, hole });
     });
   }
 });

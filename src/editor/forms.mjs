@@ -1,5 +1,5 @@
 import { escapeText } from "../output/svg.mjs";
-import { formatCells, LIMITS, SHAPES, SHAPE_LABELS } from "../model/document.mjs";
+import { formatCells, HATCH, LIMITS, SHAPES, SHAPE_LABELS } from "../model/document.mjs";
 
 export function option(value, label, selected) {
   return '<option value="' + escapeText(value) + '"' + (value === selected ? " selected" : "") + '>' + escapeText(label) + '</option>';
@@ -27,6 +27,15 @@ function cellEditor(cells, current) {
     + (cells.length === 1 ? ' disabled' : '') + '>删除此格</button></div></fieldset>';
 }
 
+function loopEditor(prefix, legend, points, removable, maxVertices) {
+  const controls = points.map((p, i) => '<fieldset><legend>' + legend + ' ' + (i + 1) + '</legend><div class="fields">'
+    + number(prefix + "x" + i, "X（毫米）", p.x) + number(prefix + "y" + i, "Y（毫米）", p.y) + '</div>'
+    + (removable ? '<button type="button" data-remove-loop-vertex="' + prefix + i + '">删除折点</button>' : '')
+    + '</fieldset>').join("");
+  return controls + (points.length < maxVertices
+    ? '<button type="button" data-add-loop-vertex="' + prefix + '">追加' + legend + '折点</button>' : "");
+}
+
 export function objectFields(object, cell) {
   if (!object) return '<p class="hint">选中图元后可以编辑。</p>';
   const label = field("name", "对象名称", object.name);
@@ -42,6 +51,16 @@ export function objectFields(object, cell) {
     fields = '<label>线型<select name="pattern">' + option("solid", "实线", object.pattern)
       + option("dashed", "虚线", object.pattern) + '</select></label>' + number("width", "线宽（毫米）", object.width)
       + controls + (object.points.length < LIMITS.vertices ? '<button type="button" data-add-vertex>追加折点</button>' : '');
+  } else if (object.kind === "area") {
+    fields = number("width", "边界线宽（毫米）", object.width)
+      + '<div class="fields">' + number("angle", "纹理方向（度，0–180）", object.angle)
+      + number("spacing", "纹理行距（毫米）", object.spacing) + '</div>'
+      + number("inset", "边缘留量（毫米，从笔画外缘起算）", object.inset)
+      + loopEditor("p", "轮廓折点", object.points, true, LIMITS.vertices)
+      + (object.hole
+        ? loopEditor("h", "挖空折点", object.hole, true, LIMITS.ringVertices)
+          + '<button type="button" data-remove-hole>删除挖空</button>'
+        : (object.points.length >= 3 ? '<button type="button" data-add-hole>添加挖空</button>' : ""));
   } else {
     fields = coords + shapeField(SHAPES, object.shape) + number("size", "触符大小（毫米）", object.size);
   }

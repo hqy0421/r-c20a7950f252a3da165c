@@ -6,6 +6,7 @@ export const categories = Object.freeze({
   gap: { label: "凸痕净距", action: "分开被标出的真实凸痕，再重新校查。" },
   legend: { label: "缺少图例", action: "在页底添加这类触符及对应的盲文点号。" },
   empty: { label: "空白图元", action: "补入可触读的点号，或移走无需保留的图元。" },
+  "thin-arm": { label: "细臂无纹理", action: "加宽标出的细臂，或移动凹口与挖空，使短凸线纹理能够排入。" },
 });
 
 function identity(issue) {
@@ -22,6 +23,7 @@ export function summarizePage(doc) {
       key: identity(issue), ids, code: issue.code, message: issue.message,
       names: ids.map(id => names.get(id) ?? id),
       distance: issue.distance,
+      point: issue.point,
       shortfall: issue.code === "gap" ? doc.rules.gap - issue.distance : undefined,
     };
   });
@@ -48,7 +50,9 @@ export function selectIssues(summary, category = "all", query = "") {
 }
 
 export function issueMeasures(record) {
-  return record.code === "gap"
-    ? record.distance.toFixed(2) + " mm，尚差 " + record.shortfall.toFixed(2) + " mm"
-    : "—";
+  if (record.code === "gap")
+    return record.distance.toFixed(2) + " mm，尚差 " + record.shortfall.toFixed(2) + " mm";
+  if (record.code === "thin-arm" && record.point)
+    return "定位（" + record.point.x.toFixed(1) + "，" + record.point.y.toFixed(1) + "）mm";
+  return "—";
 }

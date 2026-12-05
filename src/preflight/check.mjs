@@ -1,3 +1,5 @@
+import { thinArms } from "../geometry/hatch.mjs";
+
 const EPSILON = 1e-7;
 
 function dot(a, b) { return a.x * b.x + a.y * b.y; }
@@ -73,6 +75,15 @@ export function inspectPage(doc, scene) {
   for (const object of doc.objects) {
     if (object.kind === "symbol" && !registered.has(object.shape))
       issues.push({ code: "legend", ids: [object.id], message: object.name + "缺少对应图例。" });
+    if (object.kind === "area") {
+      for (const arm of thinArms(object)) {
+        issues.push({
+          code: "thin-arm", ids: [object.id], point: { x: arm.x, y: arm.y },
+          message: object.name + "在（" + arm.x.toFixed(1) + "，" + arm.y.toFixed(1)
+            + "）毫米附近的细臂宽约 " + arm.width.toFixed(1) + " 毫米，排不进可触摸的短凸线纹理，请加宽或调整凹口。"
+        });
+      }
+    }
   }
 
   const groups = scene.groups.filter(group => group.bounds)

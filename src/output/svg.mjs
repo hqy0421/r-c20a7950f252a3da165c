@@ -30,7 +30,7 @@ function renderGroup(group, editor, selected, warned) {
     + '<title>' + escapeText(group.name) + '</title>' + visible + handles + '</g>';
 }
 
-export function svgPage(title, scene, { editor = false, selected, warned } = {}) {
+export function svgPage(title, scene, { editor = false, selected, warned, points } = {}) {
   const { width, height, margin } = scene.paper;
   const w = mm(width);
   const h = mm(height);
@@ -40,10 +40,13 @@ export function svgPage(title, scene, { editor = false, selected, warned } = {})
     : "";
   const captions = editor ? scene.captions.map(({ x, y, label }) =>
     '<text class="legend-caption" x="' + mm(x) + '" y="' + mm(y) + '" font-size="2.5">' + escapeText(label) + '</text>').join("") : "";
+  const markers = editor && points?.length ? points.map(point =>
+    '<circle class="issue-point" cx="' + mm(point.x) + '" cy="' + mm(point.y) + '" r="1.6"/>').join("") : "";
   const titleId = editor ? "editor-sheet-name" : "sheet-name";
   return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="' + titleId + '" width="' + w + 'mm" height="' + h
     + 'mm" viewBox="0 0 ' + w + ' ' + h + '"><title id="' + titleId + '">' + escapeText(title) + '</title>'
-    + guides + scene.groups.map(group => renderGroup(group, editor, selected, warned)).join("") + captions + '</svg>';
+    + guides + scene.groups.map(group => renderGroup(group, editor, selected, warned)).join("")
+    + markers + captions + '</svg>';
 }
 
 export function exportSheet(doc) {
